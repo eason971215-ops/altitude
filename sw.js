@@ -1,5 +1,5 @@
-const CACHE = 'altitude-shell-v21-social';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const CACHE = 'altitude-shell-v30-universal-sensors';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './sensor-engine.js'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));
   self.skipWaiting();

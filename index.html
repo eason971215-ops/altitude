@@ -113,6 +113,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}button:focus-visible{o
       <div class="compassinfo"><strong id="heading">—°</strong><p id="direction">方向尚未取得</p><p>北方 N · 東方 E · 南方 S · 西方 W</p></div>
     </div>
     <div class="actions"><button class="secondary" id="compassBtn">啟用指南針</button></div>
+    <div class="mapnote" id="compassSource">指南針會依裝置能力自動選擇感測來源；相對方向資料不會被當成真北。</div>
   </article>
 
   <article class="panel" id="weatherPanel">
@@ -134,6 +135,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}button:focus-visible{o
       <div class="logitem"><b>緯度 Latitude</b><span id="lat">—</span></div>
       <div class="logitem"><b>經度 Longitude</b><span id="lon">—</span></div>
       <div class="logitem"><b>GPS 海拔</b><span id="gpsAlt">—</span></div>
+      <div class="logitem"><b>GPS 垂直精度</b><span id="gpsVerticalAccuracy">—</span></div>
+      <div class="logitem"><b>設備能力</b><span id="deviceSupport">偵測中</span></div>
       <div class="logitem"><b>地形海拔</b><span id="terrainAlt">—</span></div>
       <div class="logitem"><b>定位狀態</b><span id="gpsState">等待開始</span></div>
     </div>
@@ -178,6 +181,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}button:focus-visible{o
 <nav class="mobile-nav"><a href="#overview"><b>⌁</b>探索</a><a href="#mapPanel"><b>⌖</b>地圖</a><a href="#weatherPanel"><b>☼</b>天氣</a><a href="#historyPanel"><b>⌁</b>分析</a><a href="#savedSessionsPanel"><b>◷</b>活動</a><a href="#communityPanel"><b>◎</b>動態</a></nav>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="./sensor-engine.js"></script>
 <script>
 (() => {
 const $ = id => document.getElementById(id);
@@ -316,6 +320,10 @@ function onPosition(pos){
  $('lat').textContent=lat.toFixed(6);$('lon').textContent=lon.toFixed(6);$('coords').textContent=`${lat.toFixed(5)}, ${lon.toFixed(5)}`;
  $('accuracy').textContent=fmt(acc,0);$('speed').textContent=Number.isFinite(c.speed)&&c.speed>=0?fmt(c.speed*3.6,1):'—';
  $('gpsAlt').textContent=gps===null?'裝置未提供':fmt(gps,1)+' m';
+ const vAcc=Number.isFinite(c.altitudeAccuracy)?c.altitudeAccuracy:null;
+ $('gpsVerticalAccuracy').textContent=vAcc===null?'未提供':'±'+fmt(vAcc,0)+' m';
+ const q=window.ALTITUDE_SENSOR_ENGINE?.altitudeQuality(gps,vAcc);
+ if(q && gps!==null && q.level==='low') $('gpsAlt').title='此高度垂直精度較低，請勿視為精確值。';
  $('locationLabel').textContent=`${lat.toFixed(4)}°, ${lon.toFixed(4)}°`;
  $('updatedAt').textContent='更新於 '+new Date(pos.timestamp).toLocaleTimeString('zh-TW');
  $('lastSeen').textContent=new Date(pos.timestamp).toLocaleTimeString('zh-TW');
@@ -331,7 +339,8 @@ function onPosition(pos){
  if(useAlt!==null&&Number.isFinite(useAlt)){
   current.alt=useAlt;
   $('altitudeValue').textContent=fmt(useAlt,1);
-  $('altitudeSource').textContent=gps!==null?'來源：裝置 GPS 海拔（可能有較大誤差）':'來源：地形高程資料（地表估算，非即時 GPS 高度）';
+  const aq=window.ALTITUDE_SENSOR_ENGINE?.altitudeQuality(gps,Number.isFinite(c.altitudeAccuracy)?c.altitudeAccuracy:null);
+  $('altitudeSource').textContent=gps!==null?`來源：${aq?.label||'裝置 GPS 海拔'}；高度基準可能與海平面高度不同`:'來源：地形高程資料（地表估算，非即時 GPS 高度）';
   if(max===null||useAlt>max)max=useAlt;if(min===null||useAlt<min)min=useAlt;
   if(lastElev!==null){const delta=useAlt-lastElev;if(delta>1.5)ascent+=delta;else if(delta< -1.5)descent+=Math.abs(delta);}
   lastElev=useAlt;
@@ -371,13 +380,22 @@ function exportGPX(){
  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([xml],{type:'application/gpx+xml'}));a.href=url;a.download='altitude-track.gpx';a.click();URL.revokeObjectURL(url);
 }
 function directionName(deg){return ['北','北東','東','南東','南','南西','西','北西'][Math.round(deg/45)%8];}
-async function enableCompass(){
- if(typeof DeviceOrientationEvent==='undefined'){alert('此裝置或瀏覽器不支援方向感測器。');return;}
- try{if(typeof DeviceOrientationEvent.requestPermission==='function'){const p=await DeviceOrientationEvent.requestPermission();if(p!=='granted'){alert('未取得指南針權限。');return;}}
- window.addEventListener('deviceorientation',orientationHandler,true);$('compassState').textContent='感測器已啟用';
- }catch(e){$('compassState').textContent='無法啟用';alert('無法啟用指南針：'+e.message);}
+function compassUpdate(data){
+ if(!data || !Number.isFinite(data.heading)) return;
+ const h=data.heading;headingValue=h;$('heading').textContent=Math.round(h)+'°';$('direction').textContent=directionName(h)+'方向';
+ $('needle').style.transform=`rotate(${-h}deg)`;
+ $('compassState').textContent='絕對方向已取得';
+ $('compassSource').textContent=`資料來源：${data.source}。方向為絕對方位；實際精度仍受磁場干擾與校準影響。`;
 }
-function orientationHandler(e){let h=Number.isFinite(e.webkitCompassHeading)?e.webkitCompassHeading:(Number.isFinite(e.alpha)?(360-e.alpha)%360:null);if(h===null)return;headingValue=h;$('heading').textContent=Math.round(h)+'°';$('direction').textContent=directionName(h)+'方向';$('needle').style.transform=`rotate(${h}deg)`;}
+async function enableCompass(){
+ if(!window.ALTITUDE_SENSOR_ENGINE){$('compassState').textContent='感測模組未載入';return;}
+ const result=await window.ALTITUDE_SENSOR_ENGINE.start(compassUpdate);
+ const support=result.support||window.ALTITUDE_SENSOR_ENGINE.getSupport();
+ $('deviceSupport').textContent=`${support.platform} · ${support.geolocation?'GPS':'無 GPS'} · ${support.genericMagnetometer?'磁力計 API':'方向 API'}`;
+ if(!result.ok){$('compassState').textContent='未取得絕對方向';$('compassSource').textContent=result.reason+' 此裝置可能只提供相對方向，網站不會以此假裝指南針讀數。';return;}
+ $('compassState').textContent='等待絕對方向資料';
+ $('compassSource').textContent='正在等待系統提供絕對方位。若持續沒有讀數，代表目前瀏覽器未公開可用的羅盤方向。';
+}
 $('startBtn').addEventListener('click',start);$('stopBtn').addEventListener('click',stop);$('resetBtn').addEventListener('click',reset);
 $('clearBtn').addEventListener('click',()=>{points=[];max=min=lastElev=null;ascent=descent=0;drawChart();updateStats();});
 $('exportBtn').addEventListener('click',exportGPX);$('saveSessionBtn').addEventListener('click',saveSession);$('compassBtn').addEventListener('click',enableCompass);
@@ -386,6 +404,7 @@ $('mapLayerBtn').addEventListener('click',()=>{if(!map)return;const l=map._layer
 $('shareBtn').addEventListener('click',async()=>{if(!current){alert('請先取得定位資料。');return;}const txt=`ALTITUDE 目前海拔：${current.alt!==undefined?fmt(current.alt,1)+' m':'尚無海拔資料'}\n座標：${current.lat.toFixed(6)}, ${current.lon.toFixed(6)}`;try{if(navigator.share)await navigator.share({title:'ALTITUDE 測量資訊',text:txt});else if(navigator.clipboard){await navigator.clipboard.writeText(txt);alert('測量資訊已複製。');}else alert(txt);}catch(e){}});
 window.addEventListener('resize',drawChart);
 initMap();drawChart();updateStats();loadSavedSessions();showSharedActivity();
+if(window.ALTITUDE_SENSOR_ENGINE){const caps=window.ALTITUDE_SENSOR_ENGINE.getSupport();$('deviceSupport').textContent=`${caps.platform} · ${caps.geolocation?'GPS':'無 GPS'} · ${caps.deviceOrientation?'方向 API':'無方向 API'}`;}
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script>
