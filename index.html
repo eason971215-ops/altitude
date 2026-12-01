@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080a0d">
+<meta name="description" content="ALTITUDE — 即時海拔、GPS 定位、指南針與戶外軌跡紀錄。">
+<title>ALTITUDE — GPS & Elevation Explorer</title>
+<link rel="preconnect" href="https://unpkg.com">
+<link rel="preconnect" href="https://tile.openstreetmap.org">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{color-scheme:dark;--bg:#080a0d;--panel:#11151b;--panel2:#171d25;--line:#252d38;--muted:#8b96a5;--text:#f4f6f8;--orange:#ff9b45;--green:#7bd6a4;--red:#ff7373}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1b2732 0,transparent 48%),var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;border:0}button:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+.app{max-width:1200px;margin:auto;padding:22px 22px 100px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}.brand{display:flex;gap:12px;align-items:center}.brandmark{width:38px;height:38px;border:1px solid #48515c;border-radius:13px;display:grid;place-items:center;color:var(--orange);font-size:20px;background:linear-gradient(145deg,#202832,#0b0e12);box-shadow:inset 0 1px #ffffff18}.brand strong{letter-spacing:.2em;font-size:15px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.17em}.status{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px}.dot{width:7px;height:7px;border-radius:50%;background:#68717d}.dot.live{background:var(--green);box-shadow:0 0 12px #7bd6a477}
+.layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(330px,.85fr);gap:16px}.left,.right{display:grid;gap:16px;align-content:start}.panel{background:linear-gradient(145deg,#171d25eF,#0e1218f2);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 18px 55px #0003,inset 0 1px #ffffff08;min-width:0}.eyebrow{font-size:10px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}.hero{min-height:300px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:270px;height:270px;border:1px solid #ff9b4518;border-radius:50%;right:-65px;top:35px;box-shadow:0 0 0 28px #ff9b4508,0 0 0 58px #ff9b4505;pointer-events:none}.herohead{display:flex;justify-content:space-between;gap:12px;align-items:center;z-index:1}.livepill{border:1px solid #7bd6a444;color:var(--green);padding:5px 9px;border-radius:30px;font-size:10px;letter-spacing:.1em}.altitude{position:relative;z-index:1;margin:18px 0 12px}.altitude .number{font-size:clamp(76px,12vw,126px);font-weight:650;letter-spacing:-.075em;line-height:.95;font-variant-numeric:tabular-nums}.altitude .unit{font-size:18px;color:var(--muted);margin-left:10px;letter-spacing:.04em}.source{font-size:11px;color:var(--muted);margin-top:12px}.herofoot{display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:1}.primary{background:var(--orange);color:#1a120b;border-radius:13px;padding:12px 17px;font-weight:700;box-shadow:0 7px 25px #ff9b4526}.primary:disabled{opacity:.5;cursor:not-allowed}.secondary{background:#ffffff0a;border:1px solid var(--line);border-radius:12px;padding:10px 13px;color:#dce2e9}.quiet{color:var(--muted);font-size:11px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.metric{background:#ffffff06;border:1px solid #ffffff0c;border-radius:15px;padding:13px}.metric label{display:block;color:var(--muted);font-size:10px;letter-spacing:.08em;margin-bottom:7px}.metric strong{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}.metric span{font-size:11px;color:var(--muted);margin-left:3px}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.sectionhead h2{font-size:14px;margin:0;font-weight:600}.sectionhead small{color:var(--muted);font-size:10px}
+#map{height:310px;border-radius:15px;overflow:hidden;background:#141a21}.mapnote{font-size:10px;color:var(--muted);margin-top:10px}.leaflet-container{background:#111820}.leaflet-control-attribution{font-size:9px!important}
+.chartwrap{height:150px;position:relative}canvas{width:100%;height:100%;display:block}.chartempty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:12px;pointer-events:none}
+.compassrow{display:flex;align-items:center;gap:20px}.compass{width:112px;height:112px;border:1px solid #ffffff20;border-radius:50%;position:relative;display:grid;place-items:center;background:radial-gradient(circle,#202832,#0d1116 70%);flex:none;box-shadow:inset 0 0 25px #0008}.compass:before,.compass:after{content:"";position:absolute;background:#ffffff20}.compass:before{height:85%;width:1px}.compass:after{width:85%;height:1px}.needle{position:absolute;width:3px;height:76px;transform-origin:50% 50%;transition:transform .25s ease;z-index:2}.needle:before{content:"";position:absolute;top:0;left:-4px;border-left:5.5px solid transparent;border-right:5.5px solid transparent;border-bottom:38px solid var(--orange)}.needle:after{content:"";position:absolute;top:38px;left:-4px;border-left:5.5px solid transparent;border-right:5.5px solid transparent;border-top:34px solid #7b8795}.compasscenter{width:9px;height:9px;border-radius:50%;background:#f5f6f7;z-index:3}.compassinfo strong{font-size:26px;display:block}.compassinfo p{color:var(--muted);font-size:11px;margin:4px 0}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.actions button{font-size:11px}.loglist{display:grid;gap:8px;max-height:170px;overflow:auto}.logitem{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #ffffff0b;padding:8px 0;font-size:11px}.logitem span{color:var(--muted)}
+.notice{border:1px solid #ffb45b38;background:#ffb45b0b;color:#e8c49d;border-radius:12px;padding:11px 13px;font-size:11px;line-height:1.6}.error{color:var(--red)}.footer{text-align:center;color:#68717d;font-size:10px;margin-top:22px}
+.mobile-nav{display:none}
+@media(max-width:800px){.app{padding:17px 14px 100px}.layout{grid-template-columns:1fr}.hero{min-height:270px}.right{grid-template-columns:1fr}.top{margin-bottom:17px}.metrics{gap:7px}.metric{padding:11px}.metric strong{font-size:17px}.mobile-nav{position:fixed;display:flex;bottom:0;left:0;right:0;z-index:1000;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#0b0f14dc;backdrop-filter:blur(22px);border-top:1px solid #ffffff14;justify-content:space-around}.mobile-nav a{color:#aab3bf;text-decoration:none;font-size:10px;text-align:center}.mobile-nav b{display:block;font-size:17px;font-weight:500;margin-bottom:2px}.compassrow{gap:14px}}
+@media(max-width:390px){.altitude .number{font-size:76px}.herofoot{align-items:flex-start;flex-direction:column}.metrics{grid-template-columns:repeat(2,1fr)}.metric:last-child{grid-column:span 2}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top">
+  <div class="brand"><div class="brandmark">⌁</div><div><strong>ALTITUDE</strong><small>GPS & ELEVATION EXPLORER</small></div></div>
+  <div class="status"><i class="dot" id="statusDot"></i><span id="statusText">尚未定位</span></div>
+</header>
+
+<main class="layout">
+<section class="left">
+  <article class="panel hero" id="overview">
+    <div class="herohead"><div><div class="eyebrow">CURRENT ELEVATION</div><div class="quiet" id="locationLabel">等待取得目前位置</div></div><span class="livepill" id="livePill">STANDBY</span></div>
+    <div class="altitude"><span class="number" id="altitudeValue">—</span><span class="unit">m</span><div class="source" id="altitudeSource">開始定位後顯示海拔資料</div></div>
+    <div class="herofoot"><button class="primary" id="startBtn">◎　允許定位並開始</button><div class="quiet" id="updatedAt">尚無更新時間</div></div>
+  </article>
+
+  <section class="metrics">
+    <div class="metric"><label>最高海拔 · MAX</label><strong id="maxAlt">—</strong><span>m</span></div>
+    <div class="metric"><label>最低海拔 · MIN</label><strong id="minAlt">—</strong><span>m</span></div>
+    <div class="metric"><label>累積爬升 · ASCENT</label><strong id="ascent">0</strong><span>m</span></div>
+    <div class="metric"><label>累積下降 · DESCENT</label><strong id="descent">0</strong><span>m</span></div>
+    <div class="metric"><label>移動速度 · SPEED</label><strong id="speed">—</strong><span>km/h</span></div>
+    <div class="metric"><label>定位精度 · ACCURACY</label><strong id="accuracy">—</strong><span>m</span></div>
+  </section>
+
+  <article class="panel" id="mapPanel">
+    <div class="sectionhead"><h2>地形與位置</h2><small id="coords">尚無座標</small></div>
+    <div id="map"></div>
+    <div class="mapnote">地圖 © OpenStreetMap contributors · 地形圖 © OpenTopoMap</div>
+    <div class="actions"><button class="secondary" id="recenterBtn">重新置中</button><button class="secondary" id="mapLayerBtn">切換地圖圖層</button></div>
+  </article>
+
+  <article class="panel" id="historyPanel">
+    <div class="sectionhead"><h2>海拔變化</h2><small id="pointCount">0 個測量點</small></div>
+    <div class="chartwrap"><canvas id="chart"></canvas><div class="chartempty" id="chartEmpty">開始定位後，這裡會顯示海拔曲線</div></div>
+    <div class="actions"><button class="secondary" id="clearBtn">清除本次紀錄</button><button class="secondary" id="exportBtn">匯出 GPX 軌跡</button></div>
+  </article>
+</section>
+
+<section class="right">
+  <article class="panel" id="compassPanel">
+    <div class="sectionhead"><h2>指南針</h2><small id="compassState">等待方向感測器</small></div>
+    <div class="compassrow">
+      <div class="compass"><div class="needle" id="needle"></div><div class="compasscenter"></div></div>
+      <div class="compassinfo"><strong id="heading">—°</strong><p id="direction">方向尚未取得</p><p>北方 N · 東方 E · 南方 S · 西方 W</p></div>
+    </div>
+    <div class="actions"><button class="secondary" id="compassBtn">啟用指南針</button></div>
+  </article>
+
+  <article class="panel">
+    <div class="sectionhead"><h2>定位資訊</h2><small>GPS TELEMETRY</small></div>
+    <div class="loglist">
+      <div class="logitem"><b>緯度 Latitude</b><span id="lat">—</span></div>
+      <div class="logitem"><b>經度 Longitude</b><span id="lon">—</span></div>
+      <div class="logitem"><b>GPS 海拔</b><span id="gpsAlt">—</span></div>
+      <div class="logitem"><b>地形海拔</b><span id="terrainAlt">—</span></div>
+      <div class="logitem"><b>定位狀態</b><span id="gpsState">等待開始</span></div>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="sectionhead"><h2>測量控制</h2><small>SESSION</small></div>
+    <div class="notice">定位需要 HTTPS 與使用者授權。GPS 海拔可能受環境影響；地形海拔代表地表高程，兩者定義不同，網站會分別標示。</div>
+    <div class="actions">
+      <button class="secondary" id="stopBtn" disabled>停止定位</button>
+      <button class="secondary" id="resetBtn">重設統計</button>
+      <button class="secondary" id="shareBtn">分享目前數據</button>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="sectionhead"><h2>本次測量</h2><small>SESSION SUMMARY</small></div>
+    <div class="loglist">
+      <div class="logitem"><b>測量時間</b><span id="duration">00:00</span></div>
+      <div class="logitem"><b>記錄點數</b><span id="samples">0</span></div>
+      <div class="logitem"><b>海拔差</b><span id="elevRange">—</span></div>
+      <div class="logitem"><b>最後更新</b><span id="lastSeen">—</span></div>
+    </div>
+  </article>
+</section>
+</main>
+<div class="footer">ALTITUDE · YOUR OUTDOOR DATA, CLEARLY PRESENTED<br>GPS 數據僅供參考，請勿單獨作為登山安全判斷依據。</div>
+</div>
+
+<nav class="mobile-nav"><a href="#overview"><b>⌁</b>海拔</a><a href="#mapPanel"><b>⌖</b>地圖</a><a href="#compassPanel"><b>◉</b>指南針</a><a href="#historyPanel"><b>⌁</b>紀錄</a></nav>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+let watchId=null, map=null, marker=null, accuracyCircle=null, topo=false, points=[], current=null, max=null, min=null, ascent=0, descent=0, lastElev=null, startedAt=null, timer=null, headingValue=null, terrainRequestAt=0, lastTerrain=null;
+const fmt=(n,d=1)=>Number.isFinite(n)?n.toFixed(d):'—';
+const setStatus=(text,live=false)=>{$('statusText').textContent=text;$('statusDot').classList.toggle('live',live);$('livePill').textContent=live?'LIVE GPS':'STANDBY';};
+function initMap(){
+ if(!window.L)return;
+ map=L.map('map',{zoomControl:true}).setView([23.7,120.9],7);
+ const street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'});
+ const terrain=L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'&copy; OpenTopoMap'});
+ street.addTo(map); map._layersChoice={street,terrain};
+}
+function drawChart(){
+ const c=$('chart'),ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;
+ c.width=w*dpr;c.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);
+ if(points.length<2){$('chartEmpty').style.display='grid';return;}
+ $('chartEmpty').style.display='none';
+ const vals=points.map(p=>p.alt),lo=Math.min(...vals),hi=Math.max(...vals),span=Math.max(2,hi-lo),pad=14;
+ ctx.strokeStyle='#ffffff12';ctx.lineWidth=1;
+ for(let i=1;i<=3;i++){let y=pad+(h-2*pad)*i/4;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+ const xy=vals.map((v,i)=>({x:i/(vals.length-1)*w,y:h-pad-(v-lo)/span*(h-2*pad)}));
+ const grad=ctx.createLinearGradient(0,0,0,h);grad.addColorStop(0,'#ff9b4540');grad.addColorStop(1,'#ff9b4500');
+ ctx.beginPath();xy.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.lineTo(w,h);ctx.lineTo(0,h);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+ ctx.beginPath();xy.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle='#ff9b45';ctx.lineWidth=2.3;ctx.lineJoin='round';ctx.stroke();
+ const last=xy[xy.length-1];ctx.beginPath();ctx.arc(last.x,last.y,4,0,Math.PI*2);ctx.fillStyle='#ffbd7b';ctx.fill();
+}
+function updateStats(){
+ $('maxAlt').textContent=max===null?'—':fmt(max,0);$('minAlt').textContent=min===null?'—':fmt(min,0);
+ $('ascent').textContent=fmt(ascent,0);$('descent').textContent=fmt(descent,0);
+ $('pointCount').textContent=points.length+' 個測量點';$('samples').textContent=points.length;
+ $('elevRange').textContent=max===null?'—':fmt(max-min,1)+' m';
+}
+async function fetchTerrain(lat,lon){
+ const now=Date.now();if(now-terrainRequestAt<15000)return lastTerrain;
+ terrainRequestAt=now;
+ try{
+  const url=`https://api.open-meteo.com/v1/elevation?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}`;
+  const r=await fetch(url);if(!r.ok)throw new Error('elevation API '+r.status);
+  const data=await r.json(),v=Number(data.elevation?.[0]);
+  if(!Number.isFinite(v))throw new Error('無有效高程資料');
+  lastTerrain=v;$('terrainAlt').textContent=fmt(v,1)+' m';return v;
+ }catch(e){$('terrainAlt').textContent='暫時無法取得';return null;}
+}
+function onPosition(pos){
+ const c=pos.coords,lat=c.latitude,lon=c.longitude,gps=Number.isFinite(c.altitude)?c.altitude:null,acc=c.accuracy;
+ current={lat,lon,gps,accuracy:acc,speed:c.speed};
+ $('lat').textContent=lat.toFixed(6);$('lon').textContent=lon.toFixed(6);$('coords').textContent=`${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+ $('accuracy').textContent=fmt(acc,0);$('speed').textContent=Number.isFinite(c.speed)&&c.speed>=0?fmt(c.speed*3.6,1):'—';
+ $('gpsAlt').textContent=gps===null?'裝置未提供':fmt(gps,1)+' m';
+ $('locationLabel').textContent=`${lat.toFixed(4)}°, ${lon.toFixed(4)}°`;
+ $('updatedAt').textContent='更新於 '+new Date(pos.timestamp).toLocaleTimeString('zh-TW');
+ $('lastSeen').textContent=new Date(pos.timestamp).toLocaleTimeString('zh-TW');
+ $('gpsState').textContent='定位正常';$('gpsState').classList.remove('error');
+ setStatus('定位中',true);
+ if(map){
+  const ll=[lat,lon];if(!marker){marker=L.marker(ll).addTo(map).bindPopup('目前位置');map.setView(ll,16);}
+  else marker.setLatLng(ll);
+  if(accuracyCircle)accuracyCircle.setLatLng(ll).setRadius(acc);else accuracyCircle=L.circle(ll,{radius:acc,color:'#ff9b45',weight:1,fillOpacity:.06}).addTo(map);
+ }
+ const useAlt=gps!==null?gps:lastTerrain;
+ if(useAlt!==null&&Number.isFinite(useAlt)){
+  current.alt=useAlt;
+  $('altitudeValue').textContent=fmt(useAlt,1);
+  $('altitudeSource').textContent=gps!==null?'來源：裝置 GPS 海拔（可能有較大誤差）':'來源：地形高程資料（地表估算，非即時 GPS 高度）';
+  if(max===null||useAlt>max)max=useAlt;if(min===null||useAlt<min)min=useAlt;
+  if(lastElev!==null){const delta=useAlt-lastElev;if(delta>1.5)ascent+=delta;else if(delta< -1.5)descent+=Math.abs(delta);}
+  lastElev=useAlt;
+  const p={lat,lon,alt:useAlt,time:pos.timestamp};const prev=points[points.length-1];
+  if(!prev||pos.timestamp-prev.time>2500)points.push(p);
+  if(points.length>1200)points.shift();
+  drawChart();updateStats();
+ }
+ fetchTerrain(lat,lon).then(v=>{
+  if(v!==null&&gps===null&&current&&current.lat===lat&&current.lon===lon){
+   $('altitudeValue').textContent=fmt(v,1);$('altitudeSource').textContent='來源：地形高程資料（地表估算，非即時 GPS 高度）';
+   if(current.alt===undefined){current.alt=v;if(max===null||v>max)max=v;if(min===null||v<min)min=v;lastElev=v;points.push({lat,lon,alt:v,time:pos.timestamp});drawChart();updateStats();}
+  }
+ });
+ $('stopBtn').disabled=false;$('startBtn').textContent='◎　定位持續更新';
+}
+function start(){
+ if(!('geolocation'in navigator)){setStatus('瀏覽器不支援定位');$('gpsState').textContent='不支援 Geolocation';$('gpsState').classList.add('error');return;}
+ if(!window.isSecureContext){setStatus('需要 HTTPS');$('gpsState').textContent='請使用 HTTPS 網址';$('gpsState').classList.add('error');alert('定位功能需要 HTTPS 安全連線。請先部署到支援 HTTPS 的網站。');return;}
+ if(watchId!==null)return;
+ setStatus('正在請求權限');$('gpsState').textContent='等待瀏覽器授權…';
+ watchId=navigator.geolocation.watchPosition(onPosition,err=>{
+  const msgs={1:'使用者拒絕定位權限',2:'目前無法取得位置，請確認 GPS 已開啟',3:'定位逾時，請移至空曠處再試'};
+  const msg=msgs[err.code]||'定位發生未知錯誤';setStatus('定位失敗');$('gpsState').textContent=msg;$('gpsState').classList.add('error');
+  if(err.code===1){stop();alert(msg+'。如要使用，請至瀏覽器網站權限中允許定位。');}
+ },{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
+ startedAt=startedAt||Date.now();timer=setInterval(()=>{if(startedAt)$('duration').textContent=elapsed(Date.now()-startedAt);},1000);
+}
+function stop(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;}if(timer){clearInterval(timer);timer=null;}setStatus('已停止');$('stopBtn').disabled=true;$('gpsState').textContent='已停止定位';}
+function elapsed(ms){const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+function reset(){stop();points=[];max=min=lastElev=null;ascent=descent=0;startedAt=null;current=null;lastTerrain=null;$('altitudeValue').textContent='—';$('altitudeSource').textContent='開始定位後顯示海拔資料';$('duration').textContent='00:00';$('updatedAt').textContent='尚無更新時間';drawChart();updateStats();}
+function exportGPX(){
+ if(!points.length){alert('目前沒有可匯出的軌跡資料。');return;}
+ const esc=s=>String(s).replace(/[<>&'"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&apos;','"':'&quot;'}[c]));
+ const trk=points.map(p=>`<trkpt lat="${p.lat}" lon="${p.lon}"><ele>${p.alt}</ele><time>${new Date(p.time).toISOString()}</time></trkpt>`).join('');
+ const xml=`<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="ALTITUDE" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>ALTITUDE Track</name><trkseg>${trk}</trkseg></trk></gpx>`;
+ const a=document.createElement('a'),url=URL.createObjectURL(new Blob([xml],{type:'application/gpx+xml'}));a.href=url;a.download='altitude-track.gpx';a.click();URL.revokeObjectURL(url);
+}
+function directionName(deg){return ['北','北東','東','南東','南','南西','西','北西'][Math.round(deg/45)%8];}
+async function enableCompass(){
+ if(typeof DeviceOrientationEvent==='undefined'){alert('此裝置或瀏覽器不支援方向感測器。');return;}
+ try{if(typeof DeviceOrientationEvent.requestPermission==='function'){const p=await DeviceOrientationEvent.requestPermission();if(p!=='granted'){alert('未取得指南針權限。');return;}}
+ window.addEventListener('deviceorientation',orientationHandler,true);$('compassState').textContent='感測器已啟用';
+ }catch(e){$('compassState').textContent='無法啟用';alert('無法啟用指南針：'+e.message);}
+}
+function orientationHandler(e){let h=Number.isFinite(e.webkitCompassHeading)?e.webkitCompassHeading:(Number.isFinite(e.alpha)?(360-e.alpha)%360:null);if(h===null)return;headingValue=h;$('heading').textContent=Math.round(h)+'°';$('direction').textContent=directionName(h)+'方向';$('needle').style.transform=`rotate(${h}deg)`;}
+$('startBtn').addEventListener('click',start);$('stopBtn').addEventListener('click',stop);$('resetBtn').addEventListener('click',reset);
+$('clearBtn').addEventListener('click',()=>{points=[];max=min=lastElev=null;ascent=descent=0;drawChart();updateStats();});
+$('exportBtn').addEventListener('click',exportGPX);$('compassBtn').addEventListener('click',enableCompass);
+$('recenterBtn').addEventListener('click',()=>{if(current&&map)map.setView([current.lat,current.lon],16);else alert('請先開始定位。');});
+$('mapLayerBtn').addEventListener('click',()=>{if(!map)return;const l=map._layersChoice;if(topo){map.removeLayer(l.terrain);l.street.addTo(map);}else{map.removeLayer(l.street);l.terrain.addTo(map);}topo=!topo;});
+$('shareBtn').addEventListener('click',async()=>{if(!current){alert('請先取得定位資料。');return;}const txt=`ALTITUDE 目前海拔：${current.alt!==undefined?fmt(current.alt,1)+' m':'尚無海拔資料'}\n座標：${current.lat.toFixed(6)}, ${current.lon.toFixed(6)}`;try{if(navigator.share)await navigator.share({title:'ALTITUDE 測量資訊',text:txt});else if(navigator.clipboard){await navigator.clipboard.writeText(txt);alert('測量資訊已複製。');}else alert(txt);}catch(e){}});
+window.addEventListener('resize',drawChart);
+initMap();drawChart();updateStats();
+})();
+</script>
+</body>
+</html>
