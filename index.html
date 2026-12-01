@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#080a0d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<meta name="description" content="ALTITUDE — 即時海拔、GPS 定位、指南針與戶外軌跡紀錄。">
-<title>ALTITUDE — GPS & Elevation Explorer</title>
+<meta name="description" content="ALTITUDE — 戶外探索、GPS 軌跡紀錄與活動分享。">
+<title>ALTITUDE — Outdoor Explorer & Social</title>
 <link rel="preconnect" href="https://unpkg.com">
 <link rel="preconnect" href="https://tile.openstreetmap.org">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -30,14 +30,48 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}button:focus-visible{o
 
 .version{font-size:9px;border:1px solid #ffffff20;border-radius:20px;padding:3px 6px;color:var(--orange)}
 .weather-main{display:flex;align-items:center;justify-content:space-between;padding:4px 0 16px}.weather-temp{font-size:54px;line-height:1;font-weight:650;letter-spacing:-.06em;font-variant-numeric:tabular-nums}.weather-icon{font-size:46px;color:var(--orange);filter:drop-shadow(0 0 16px #ff9b4533)}.weather-metrics{grid-template-columns:repeat(2,1fr)}.weather-metrics .metric strong{font-size:18px}.weather-sun{margin-top:12px}.saved-session{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #ffffff0c;font-size:11px}.saved-session strong{display:block;font-size:12px}.saved-session span{color:var(--muted)}.saved-session button{background:#ffffff0c;border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:10px}.map-result{color:var(--orange)}
+
+.social-grid{display:grid;gap:10px}
+.social-card{background:#ffffff06;border:1px solid #ffffff12;border-radius:15px;padding:13px;display:grid;gap:9px}
+.social-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.social-card strong{font-size:13px}
+.social-card small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.social-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.social-stats div{background:#0003;border-radius:10px;padding:9px}
+.social-stats b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+.social-stats span{color:var(--muted);font-size:9px}
+.social-actions{display:flex;flex-wrap:wrap;gap:7px}
+.social-actions button{font-size:10px;padding:8px 10px}
+.share-hero{border:1px solid #ff9b4555;background:linear-gradient(145deg,#241c15,#11151b 70%);border-radius:22px;padding:18px;margin-bottom:16px;display:none}
+.share-hero .share-title{font-size:25px;font-weight:700;letter-spacing:-.03em;margin:5px 0}
+.share-hero .share-sub{color:var(--muted);font-size:11px}
+.share-map{height:230px;border-radius:14px;overflow:hidden;background:#141a21;margin-top:12px}
+.share-notice{font-size:10px;color:#d8b994;margin-top:10px}
+.feed-empty{border:1px dashed #ffffff24;border-radius:14px;padding:18px;text-align:center;color:var(--muted);font-size:11px}
+
 @media(max-width:800px){.mobile-nav{gap:4px}.mobile-nav a{flex:1}.mobile-nav b{font-size:16px}}
 </style>
 </head>
 <body>
 <div class="app">
+<section class="share-hero" id="sharedActivityView" aria-live="polite">
+  <div class="eyebrow">ALTITUDE COMMUNITY · SHARED ACTIVITY</div>
+  <div class="share-title" id="sharedTitle">戶外活動</div>
+  <div class="share-sub" id="sharedMeta">活動分享</div>
+  <div class="social-stats" style="margin-top:14px">
+    <div><b id="sharedDistance">—</b><span>距離 km</span></div>
+    <div><b id="sharedDuration">—</b><span>活動時間</span></div>
+    <div><b id="sharedAscent">—</b><span>累積爬升 m</span></div>
+    <div><b id="sharedMax">—</b><span>最高海拔 m</span></div>
+    <div><b id="sharedMin">—</b><span>最低海拔 m</span></div>
+    <div><b id="sharedPoints">—</b><span>GPS 點數</span></div>
+  </div>
+  <div class="share-map" id="sharedMap"></div>
+  <div class="share-notice" id="sharedPrivacyNote">這是由活動擁有者產生的分享連結。位置資訊可能包含精確 GPS 軌跡，請謹慎轉傳。</div>
+</section>
 <header class="top">
   <div class="brand"><div class="brandmark">⌁</div><div><strong>ALTITUDE</strong><small>OUTDOOR EXPLORATION PLATFORM</small></div></div>
-  <div class="status"><i class="dot" id="statusDot"></i><span id="statusText">尚未定位</span><span class="version">V2.0</span></div>
+  <div class="status"><i class="dot" id="statusDot"></i><span id="statusText">尚未定位</span><span class="version">V2.1 SOCIAL</span></div>
 </header>
 
 <main class="layout">
@@ -116,9 +150,15 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}button:focus-visible{o
   </article>
 
   <article class="panel" id="savedSessionsPanel">
-    <div class="sectionhead"><h2>活動紀錄</h2><small>ON THIS DEVICE</small></div>
-    <div class="loglist" id="savedSessions"><div class="quiet">尚無已儲存活動</div></div>
-    <div class="mapnote">紀錄只儲存在這台裝置的瀏覽器中；清除網站資料可能會一併刪除。</div>
+    <div class="sectionhead"><h2>活動紀錄</h2><small>MY ACTIVITIES</small></div>
+    <div class="social-grid" id="savedSessions"><div class="quiet">尚無已儲存活動</div></div>
+    <div class="mapnote">活動紀錄目前保存在這台裝置的瀏覽器中。你可以產生分享連結，讓朋友不需註冊也能查看活動。</div>
+  </article>
+
+  <article class="panel" id="communityPanel">
+    <div class="sectionhead"><h2>戶外動態</h2><small>ALTITUDE COMMUNITY</small></div>
+    <div class="notice">免登入社群模式：此動態牆目前顯示本裝置已儲存的活動。分享連結可讓任何拿到連結的朋友查看單次活動；跨使用者共同動態牆、按讚與留言需要日後加入雲端服務。</div>
+    <div class="social-grid" id="activityFeed" style="margin-top:12px"><div class="feed-empty">儲存活動後，這裡就會建立你的戶外動態。</div></div>
   </article>
 
   <article class="panel">
@@ -135,7 +175,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}button:focus-visible{o
 <div class="footer">ALTITUDE · YOUR OUTDOOR DATA, CLEARLY PRESENTED<br>GPS 數據僅供參考，請勿單獨作為登山安全判斷依據。</div>
 </div>
 
-<nav class="mobile-nav"><a href="#overview"><b>⌁</b>探索</a><a href="#mapPanel"><b>⌖</b>地圖</a><a href="#weatherPanel"><b>☼</b>天氣</a><a href="#historyPanel"><b>⌁</b>分析</a><a href="#savedSessionsPanel"><b>◷</b>活動</a></nav>
+<nav class="mobile-nav"><a href="#overview"><b>⌁</b>探索</a><a href="#mapPanel"><b>⌖</b>地圖</a><a href="#weatherPanel"><b>☼</b>天氣</a><a href="#historyPanel"><b>⌁</b>分析</a><a href="#savedSessionsPanel"><b>◷</b>活動</a><a href="#communityPanel"><b>◎</b>動態</a></nav>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -185,8 +225,91 @@ async function fetchTerrain(lat,lon){
 }
 function weatherLabel(code){if(code===0)return ['晴朗','☀'];if([1,2].includes(code))return ['晴時多雲','🌤'];if(code===3)return ['多雲','☁'];if([45,48].includes(code))return ['有霧','🌫'];if([51,53,55,56,57].includes(code))return ['毛毛雨','🌦'];if([61,63,65,66,67,80,81,82].includes(code))return ['降雨','🌧'];if([71,73,75,77,85,86].includes(code))return ['降雪','🌨'];if([95,96,99].includes(code))return ['雷雨','⛈'];return ['天氣資訊','☁'];}
 async function fetchWeather(lat,lon,force=false){if(!force&&Date.now()-weatherRequestAt<600000)return;weatherRequestAt=Date.now();$('weatherSummary').textContent='正在更新天氣…';try{const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&hourly=precipitation_probability&daily=sunrise,sunset&forecast_days=1&timezone=auto`;const r=await fetch(u);if(!r.ok)throw new Error('weather '+r.status);const d=await r.json(),c=d.current||{},code=Number(c.weather_code),label=weatherLabel(code);$('weatherTemp').textContent=Number.isFinite(c.temperature_2m)?Math.round(c.temperature_2m)+'°':'—°';$('weatherSummary').textContent=label[0];$('weatherIcon').textContent=label[1];$('feelsLike').textContent=Number.isFinite(c.apparent_temperature)?Math.round(c.apparent_temperature):'—';$('windSpeed').textContent=Number.isFinite(c.wind_speed_10m)?Math.round(c.wind_speed_10m):'—';$('humidity').textContent=Number.isFinite(c.relative_humidity_2m)?Math.round(c.relative_humidity_2m):'—';const now=new Date(c.time||Date.now()),idx=(d.hourly?.time||[]).findIndex(t=>new Date(t).getTime()>=now.getTime());const rain=d.hourly?.precipitation_probability?.[Math.max(0,idx)]??null;$('rainChance').textContent=rain??'—';const fmtTime=x=>x?new Date(x).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}):'—';$('sunrise').textContent=fmtTime(d.daily?.sunrise?.[0]);$('sunset').textContent=fmtTime(d.daily?.sunset?.[0]);$('weatherUpdated').textContent='更新 '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});}catch(e){$('weatherSummary').textContent='天氣資料暫時無法取得';$('weatherUpdated').textContent='連線失敗';}}
-function loadSavedSessions(){let a=[];try{a=JSON.parse(localStorage.getItem('altitude_sessions_v2')||'[]');}catch(e){}const box=$('savedSessions');if(!a.length){box.innerHTML='<div class="quiet">尚無已儲存活動</div>';return;}box.innerHTML='';a.slice().reverse().forEach((x,i)=>{const el=document.createElement('div');el.className='saved-session';const left=document.createElement('div'),title=document.createElement('strong'),sub=document.createElement('span'),del=document.createElement('button');title.textContent=x.name||'戶外活動';sub.textContent=`${x.date} · ${x.count} 點 · 爬升 ${x.ascent} m`;left.append(title,sub);del.textContent='刪除';del.addEventListener('click',()=>{const arr=JSON.parse(localStorage.getItem('altitude_sessions_v2')||'[]');arr.splice(arr.length-1-i,1);localStorage.setItem('altitude_sessions_v2',JSON.stringify(arr));loadSavedSessions();});el.append(left,del);box.append(el);});}
-function saveSession(){if(points.length<2){alert('至少取得兩個測量點後，才能儲存活動。');return;}const arr=JSON.parse(localStorage.getItem('altitude_sessions_v2')||'[]');arr.push({name:'戶外活動',date:new Date().toLocaleString('zh-TW'),count:points.length,ascent:Math.round(ascent),descent:Math.round(descent),points:points.filter((_,i)=>i%Math.max(1,Math.ceil(points.length/500))===0).slice(0,500)});localStorage.setItem('altitude_sessions_v2',JSON.stringify(arr.slice(-30)));loadSavedSessions();alert('活動已儲存在這台裝置。');}
+function readSessions(){try{return JSON.parse(localStorage.getItem('altitude_sessions_v2')||'[]');}catch(e){return [];}}
+function writeSessions(arr){localStorage.setItem('altitude_sessions_v2',JSON.stringify(arr.slice(-30)));}
+function distanceKm(pts){
+ let total=0;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],rad=x=>x*Math.PI/180;
+ const dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon),lat1=rad(a.lat),lat2=rad(b.lat);
+ const h=Math.sin(dLat/2)**2+Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLon/2)**2;
+ total+=6371*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));}return total;
+}
+function durationText(ms){const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor((s%3600)/60);return h?`${h}h ${m}m`:`${m}m ${s%60}s`;}
+function sessionMetrics(x){
+ const pts=x.points||[],alts=pts.map(p=>Number(p.alt)).filter(Number.isFinite);
+ return {distance: x.distanceKm??distanceKm(pts),duration:x.durationMs??((pts.length>1?pts[pts.length-1].time-pts[0].time:0)),max:alts.length?Math.max(...alts):null,min:alts.length?Math.min(...alts):null};
+}
+function safeActivityPayload(x){
+ const pts=(x.points||[]).slice(0,240).map(p=>({lat:+Number(p.lat).toFixed(5),lon:+Number(p.lon).toFixed(5),alt:+Number(p.alt).toFixed(1),time:Number(p.time)||Date.now()}));
+ return {v:1,name:x.name||'戶外活動',date:x.date||new Date().toLocaleString('zh-TW'),activityType:x.activityType||'戶外探索',
+ distanceKm:sessionMetrics(x).distance,durationMs:sessionMetrics(x).duration,
+ ascent:Number(x.ascent)||0,descent:Number(x.descent)||0,points:pts};
+}
+function encodeActivity(x){
+ const bytes=new TextEncoder().encode(JSON.stringify(safeActivityPayload(x)));
+ let binary='';bytes.forEach(b=>binary+=String.fromCharCode(b));
+ return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function decodeActivity(encoded){
+ try{const base=encoded.replace(/-/g,'+').replace(/_/g,'/');const padded=base+'='.repeat((4-base.length%4)%4);
+ const binary=atob(padded),bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
+ return JSON.parse(new TextDecoder().decode(bytes));}catch(e){return null;}
+}
+function shareUrl(x){const u=new URL(location.href);u.search='';u.hash='';u.searchParams.set('activity',encodeActivity(x));return u.toString();}
+async function shareSession(x){
+ const url=shareUrl(x),m=sessionMetrics(x),text=`我完成了 ALTITUDE 戶外活動：${x.name||'戶外活動'}\n距離 ${m.distance.toFixed(2)} km · 爬升 ${Math.round(x.ascent||0)} m\n${url}`;
+ try{if(navigator.share)await navigator.share({title:'ALTITUDE 活動紀錄',text,url});else if(navigator.clipboard){await navigator.clipboard.writeText(text);alert('活動分享連結已複製，可以貼到朋友圈或社群平台。');}else prompt('複製以下活動分享連結：',url);}catch(e){if(e.name!=='AbortError')alert('分享未完成，請再試一次。');}
+}
+function downloadPoster(x){
+ const m=sessionMetrics(x),c=document.createElement('canvas');c.width=1080;c.height=1350;const ctx=c.getContext('2d');
+ const g=ctx.createLinearGradient(0,0,1080,1350);g.addColorStop(0,'#202b35');g.addColorStop(.55,'#10151c');g.addColorStop(1,'#080a0d');ctx.fillStyle=g;ctx.fillRect(0,0,1080,1350);
+ ctx.strokeStyle='#ff9b4540';ctx.lineWidth=2;for(let r=120;r<700;r+=95){ctx.beginPath();ctx.arc(920,260,r,0,Math.PI*2);ctx.stroke();}
+ ctx.fillStyle='#ff9b45';ctx.font='bold 34px Arial';ctx.fillText('ALTITUDE  /  OUTDOOR EXPLORER',76,100);
+ ctx.fillStyle='#f4f6f8';ctx.font='bold 76px Arial';wrapCanvas(ctx,x.name||'戶外活動',76,250,900,90);
+ ctx.fillStyle='#9aa6b4';ctx.font='28px Arial';ctx.fillText(x.date||'',76,330);
+ const stats=[['DISTANCE',m.distance.toFixed(2)+' km'],['DURATION',durationText(m.duration)],['ASCENT',Math.round(x.ascent||0)+' m'],['MAX ELEVATION',m.max===null?'—':Math.round(m.max)+' m'],['DESCENT',Math.round(x.descent||0)+' m'],['GPS POINTS',String((x.points||[]).length)]];
+ stats.forEach((s,i)=>{const col=i%2,row=Math.floor(i/2),xx=76+col*470,yy=500+row*205;ctx.fillStyle='#ffffff0c';roundRect(ctx,xx,yy,420,150,22);ctx.fill();ctx.fillStyle='#9aa6b4';ctx.font='24px Arial';ctx.fillText(s[0],xx+28,yy+48);ctx.fillStyle='#f4f6f8';ctx.font='bold 48px Arial';ctx.fillText(s[1],xx+28,yy+112);});
+ ctx.fillStyle='#ff9b45';ctx.font='bold 30px Arial';ctx.fillText('EXPLORE BEYOND ELEVATION.',76,1190);
+ ctx.fillStyle='#8b96a5';ctx.font='22px Arial';ctx.fillText('Shared with ALTITUDE · GPS route details available by link',76,1240);
+ const a=document.createElement('a');a.download='altitude-activity.png';a.href=c.toDataURL('image/png');a.click();
+}
+function wrapCanvas(ctx,text,x,y,maxWidth,lineHeight){let line='';for(const word of String(text).split('')){const test=line+word;if(ctx.measureText(test).width>maxWidth&&line){ctx.fillText(line,x,y);line=word;y+=lineHeight;}else line=test;}if(line)ctx.fillText(line,x,y);}
+function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function deleteSession(index){const arr=readSessions();arr.splice(index,1);writeSessions(arr);loadSavedSessions();}
+function renderActivityCard(x,index,feed=false){
+ const m=sessionMetrics(x),el=document.createElement('div');el.className='social-card';
+ const head=document.createElement('div');head.className='social-card-head';const title=document.createElement('div');
+ const strong=document.createElement('strong');strong.textContent=x.name||'戶外活動';const small=document.createElement('small');small.textContent=`${x.date||'日期未記錄'} · ${x.activityType||'戶外探索'}`;title.append(strong,small);
+ const tag=document.createElement('span');tag.className='version';tag.textContent='我的活動';head.append(title,tag);el.append(head);
+ const stats=document.createElement('div');stats.className='social-stats';
+ [['距離',m.distance.toFixed(2)+' km'],['時間',durationText(m.duration)],['爬升',Math.round(x.ascent||0)+' m']].forEach(([k,v])=>{const d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');b.textContent=v;s.textContent=k;d.append(b,s);stats.append(d);});el.append(stats);
+ const actions=document.createElement('div');actions.className='social-actions';
+ const share=document.createElement('button');share.className='secondary';share.textContent='分享活動連結';share.addEventListener('click',()=>shareSession(x));
+ const poster=document.createElement('button');poster.className='secondary';poster.textContent='產生活動圖片';poster.addEventListener('click',()=>downloadPoster(x));
+ actions.append(share,poster);
+ if(!feed){const del=document.createElement('button');del.className='secondary';del.textContent='刪除';del.addEventListener('click',()=>deleteSession(index));actions.append(del);}
+ el.append(actions);return el;
+}
+function loadSavedSessions(){
+ const a=readSessions(),box=$('savedSessions'),feed=$('activityFeed');box.innerHTML='';feed.innerHTML='';
+ if(!a.length){box.innerHTML='<div class="feed-empty">尚無已儲存活動。完成定位紀錄後，按「儲存本次活動」即可建立紀錄。</div>';feed.innerHTML='<div class="feed-empty">儲存活動後，這裡就會建立你的戶外動態。</div>';return;}
+ a.slice().reverse().forEach((x,revIndex)=>{const actualIndex=a.length-1-revIndex;box.append(renderActivityCard(x,actualIndex,false));feed.append(renderActivityCard(x,actualIndex,true));});
+}
+function saveSession(){
+ if(points.length<2){alert('至少取得兩個測量點後，才能儲存活動。');return;}
+ const arr=readSessions(),sampled=points.filter((_,i)=>i%Math.max(1,Math.ceil(points.length/240))===0).slice(0,240);
+ const name=prompt('替這次活動命名：','我的戶外活動');if(name===null)return;
+ const endTime=points[points.length-1]?.time||Date.now(),startTime=points[0]?.time||startedAt||endTime;
+ const record={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())),name:name.trim()||'戶外活動',activityType:'戶外探索',date:new Date(startTime).toLocaleString('zh-TW'),startedAt:startTime,endedAt:endTime,durationMs:Math.max(0,endTime-startTime),distanceKm:distanceKm(sampled),count:sampled.length,ascent:Math.round(ascent),descent:Math.round(descent),points:sampled};
+ arr.push(record);writeSessions(arr);loadSavedSessions();alert('活動已儲存在本機。現在可以產生分享連結或活動圖片。');
+}
+function showSharedActivity(){
+ const encoded=new URLSearchParams(location.search).get('activity');if(!encoded)return;
+ const x=decodeActivity(encoded);if(!x||!Array.isArray(x.points)||!x.points.length){$('sharedActivityView').style.display='block';$('sharedTitle').textContent='無法讀取活動';$('sharedMeta').textContent='分享資料可能不完整或連結已損毀。';return;}
+ const m=sessionMetrics(x);$('sharedActivityView').style.display='block';$('sharedTitle').textContent=x.name||'戶外活動';$('sharedMeta').textContent=`${x.date||''} · ${x.activityType||'戶外探索'}`;
+ $('sharedDistance').textContent=m.distance.toFixed(2);$('sharedDuration').textContent=durationText(m.duration);$('sharedAscent').textContent=Math.round(x.ascent||0);$('sharedMax').textContent=m.max===null?'—':Math.round(m.max);$('sharedMin').textContent=m.min===null?'—':Math.round(m.min);$('sharedPoints').textContent=x.points.length;
+ if(window.L){const el=L.map('sharedMap',{zoomControl:true,scrollWheelZoom:false});const line=x.points.filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lon)).map(p=>[p.lat,p.lon]);if(line.length){const route=L.polyline(line,{color:'#ff9b45',weight:4,opacity:.9}).addTo(el);el.fitBounds(route.getBounds(),{padding:[18,18]});if(line.length<2)el.setView(line[0],14);}}
+ setTimeout(()=>$('sharedActivityView').scrollIntoView({behavior:'smooth',block:'start'}),300);
+}
 function onPosition(pos){
  const c=pos.coords,lat=c.latitude,lon=c.longitude,gps=Number.isFinite(c.altitude)?c.altitude:null,acc=c.accuracy;
  current={lat,lon,gps,accuracy:acc,speed:c.speed};
@@ -262,7 +385,7 @@ $('recenterBtn').addEventListener('click',()=>{if(current&&map)map.setView([curr
 $('mapLayerBtn').addEventListener('click',()=>{if(!map)return;const l=map._layersChoice;if(topo){map.removeLayer(l.terrain);l.street.addTo(map);}else{map.removeLayer(l.street);l.terrain.addTo(map);}topo=!topo;});
 $('shareBtn').addEventListener('click',async()=>{if(!current){alert('請先取得定位資料。');return;}const txt=`ALTITUDE 目前海拔：${current.alt!==undefined?fmt(current.alt,1)+' m':'尚無海拔資料'}\n座標：${current.lat.toFixed(6)}, ${current.lon.toFixed(6)}`;try{if(navigator.share)await navigator.share({title:'ALTITUDE 測量資訊',text:txt});else if(navigator.clipboard){await navigator.clipboard.writeText(txt);alert('測量資訊已複製。');}else alert(txt);}catch(e){}});
 window.addEventListener('resize',drawChart);
-initMap();drawChart();updateStats();loadSavedSessions();
+initMap();drawChart();updateStats();loadSavedSessions();showSharedActivity();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script>
