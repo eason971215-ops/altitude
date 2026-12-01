@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#080a0d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="description" content="ALTITUDE — 即時海拔、GPS 定位、指南針與戶外軌跡紀錄。">
 <title>ALTITUDE — GPS & Elevation Explorer</title>
 <link rel="preconnect" href="https://unpkg.com">
@@ -25,13 +27,17 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}button:focus-visible{o
 .mobile-nav{display:none}
 @media(max-width:800px){.app{padding:17px 14px 100px}.layout{grid-template-columns:1fr}.hero{min-height:270px}.right{grid-template-columns:1fr}.top{margin-bottom:17px}.metrics{gap:7px}.metric{padding:11px}.metric strong{font-size:17px}.mobile-nav{position:fixed;display:flex;bottom:0;left:0;right:0;z-index:1000;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#0b0f14dc;backdrop-filter:blur(22px);border-top:1px solid #ffffff14;justify-content:space-around}.mobile-nav a{color:#aab3bf;text-decoration:none;font-size:10px;text-align:center}.mobile-nav b{display:block;font-size:17px;font-weight:500;margin-bottom:2px}.compassrow{gap:14px}}
 @media(max-width:390px){.altitude .number{font-size:76px}.herofoot{align-items:flex-start;flex-direction:column}.metrics{grid-template-columns:repeat(2,1fr)}.metric:last-child{grid-column:span 2}}
+
+.version{font-size:9px;border:1px solid #ffffff20;border-radius:20px;padding:3px 6px;color:var(--orange)}
+.weather-main{display:flex;align-items:center;justify-content:space-between;padding:4px 0 16px}.weather-temp{font-size:54px;line-height:1;font-weight:650;letter-spacing:-.06em;font-variant-numeric:tabular-nums}.weather-icon{font-size:46px;color:var(--orange);filter:drop-shadow(0 0 16px #ff9b4533)}.weather-metrics{grid-template-columns:repeat(2,1fr)}.weather-metrics .metric strong{font-size:18px}.weather-sun{margin-top:12px}.saved-session{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #ffffff0c;font-size:11px}.saved-session strong{display:block;font-size:12px}.saved-session span{color:var(--muted)}.saved-session button{background:#ffffff0c;border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:10px}.map-result{color:var(--orange)}
+@media(max-width:800px){.mobile-nav{gap:4px}.mobile-nav a{flex:1}.mobile-nav b{font-size:16px}}
 </style>
 </head>
 <body>
 <div class="app">
 <header class="top">
-  <div class="brand"><div class="brandmark">⌁</div><div><strong>ALTITUDE</strong><small>GPS & ELEVATION EXPLORER</small></div></div>
-  <div class="status"><i class="dot" id="statusDot"></i><span id="statusText">尚未定位</span></div>
+  <div class="brand"><div class="brandmark">⌁</div><div><strong>ALTITUDE</strong><small>OUTDOOR EXPLORATION PLATFORM</small></div></div>
+  <div class="status"><i class="dot" id="statusDot"></i><span id="statusText">尚未定位</span><span class="version">V2.0</span></div>
 </header>
 
 <main class="layout">
@@ -54,14 +60,14 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}button:focus-visible{o
   <article class="panel" id="mapPanel">
     <div class="sectionhead"><h2>地形與位置</h2><small id="coords">尚無座標</small></div>
     <div id="map"></div>
-    <div class="mapnote">地圖 © OpenStreetMap contributors · 地形圖 © OpenTopoMap</div>
+    <div class="mapnote">地圖 © OpenStreetMap contributors · 地形圖 © OpenTopoMap。點擊地圖可查詢該位置的地表高程。</div><div class="mapnote" id="mapElevationResult" aria-live="polite">選擇地圖上的位置以查詢高程</div>
     <div class="actions"><button class="secondary" id="recenterBtn">重新置中</button><button class="secondary" id="mapLayerBtn">切換地圖圖層</button></div>
   </article>
 
   <article class="panel" id="historyPanel">
     <div class="sectionhead"><h2>海拔變化</h2><small id="pointCount">0 個測量點</small></div>
     <div class="chartwrap"><canvas id="chart"></canvas><div class="chartempty" id="chartEmpty">開始定位後，這裡會顯示海拔曲線</div></div>
-    <div class="actions"><button class="secondary" id="clearBtn">清除本次紀錄</button><button class="secondary" id="exportBtn">匯出 GPX 軌跡</button></div>
+    <div class="actions"><button class="secondary" id="clearBtn">清除本次紀錄</button><button class="secondary" id="exportBtn">匯出 GPX 軌跡</button><button class="secondary" id="saveSessionBtn">儲存本次活動</button></div>
   </article>
 </section>
 
@@ -73,6 +79,19 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}button:focus-visible{o
       <div class="compassinfo"><strong id="heading">—°</strong><p id="direction">方向尚未取得</p><p>北方 N · 東方 E · 南方 S · 西方 W</p></div>
     </div>
     <div class="actions"><button class="secondary" id="compassBtn">啟用指南針</button></div>
+  </article>
+
+  <article class="panel" id="weatherPanel">
+    <div class="sectionhead"><h2>戶外天氣</h2><small id="weatherUpdated">等待定位</small></div>
+    <div class="weather-main"><div><div class="weather-temp" id="weatherTemp">—°</div><div class="quiet" id="weatherSummary">取得位置後載入天氣</div></div><div class="weather-icon" id="weatherIcon">☁</div></div>
+    <div class="metrics weather-metrics">
+      <div class="metric"><label>體感溫度</label><strong id="feelsLike">—</strong><span>°C</span></div>
+      <div class="metric"><label>降雨機率</label><strong id="rainChance">—</strong><span>%</span></div>
+      <div class="metric"><label>風速</label><strong id="windSpeed">—</strong><span>km/h</span></div>
+      <div class="metric"><label>濕度</label><strong id="humidity">—</strong><span>%</span></div>
+    </div>
+    <div class="loglist weather-sun"><div class="logitem"><b>日出</b><span id="sunrise">—</span></div><div class="logitem"><b>日落</b><span id="sunset">—</span></div></div>
+    <div class="mapnote">天氣資料由 Open-Meteo 提供，為位置附近的預報資料，非山區現地氣象站讀值。</div>
   </article>
 
   <article class="panel">
@@ -96,6 +115,12 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}button:focus-visible{o
     </div>
   </article>
 
+  <article class="panel" id="savedSessionsPanel">
+    <div class="sectionhead"><h2>活動紀錄</h2><small>ON THIS DEVICE</small></div>
+    <div class="loglist" id="savedSessions"><div class="quiet">尚無已儲存活動</div></div>
+    <div class="mapnote">紀錄只儲存在這台裝置的瀏覽器中；清除網站資料可能會一併刪除。</div>
+  </article>
+
   <article class="panel">
     <div class="sectionhead"><h2>本次測量</h2><small>SESSION SUMMARY</small></div>
     <div class="loglist">
@@ -110,13 +135,13 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}button:focus-visible{o
 <div class="footer">ALTITUDE · YOUR OUTDOOR DATA, CLEARLY PRESENTED<br>GPS 數據僅供參考，請勿單獨作為登山安全判斷依據。</div>
 </div>
 
-<nav class="mobile-nav"><a href="#overview"><b>⌁</b>海拔</a><a href="#mapPanel"><b>⌖</b>地圖</a><a href="#compassPanel"><b>◉</b>指南針</a><a href="#historyPanel"><b>⌁</b>紀錄</a></nav>
+<nav class="mobile-nav"><a href="#overview"><b>⌁</b>探索</a><a href="#mapPanel"><b>⌖</b>地圖</a><a href="#weatherPanel"><b>☼</b>天氣</a><a href="#historyPanel"><b>⌁</b>分析</a><a href="#savedSessionsPanel"><b>◷</b>活動</a></nav>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 (() => {
 const $ = id => document.getElementById(id);
-let watchId=null, map=null, marker=null, accuracyCircle=null, topo=false, points=[], current=null, max=null, min=null, ascent=0, descent=0, lastElev=null, startedAt=null, timer=null, headingValue=null, terrainRequestAt=0, lastTerrain=null;
+let watchId=null, map=null, marker=null, accuracyCircle=null, topo=false, points=[], current=null, max=null, min=null, ascent=0, descent=0, lastElev=null, startedAt=null, timer=null, headingValue=null, terrainRequestAt=0, lastTerrain=null, weatherRequestAt=0;
 const fmt=(n,d=1)=>Number.isFinite(n)?n.toFixed(d):'—';
 const setStatus=(text,live=false)=>{$('statusText').textContent=text;$('statusDot').classList.toggle('live',live);$('livePill').textContent=live?'LIVE GPS':'STANDBY';};
 function initMap(){
@@ -125,6 +150,7 @@ function initMap(){
  const street=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'});
  const terrain=L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'&copy; OpenTopoMap'});
  street.addTo(map); map._layersChoice={street,terrain};
+ map.on('click',async e=>{const out=$('mapElevationResult');out.textContent='正在查詢所選位置高程…';try{const r=await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${e.latlng.lat}&longitude=${e.latlng.lng}`);if(!r.ok)throw new Error('request failed');const d=await r.json(),v=Number(d.elevation?.[0]);out.textContent=Number.isFinite(v)?`所選位置地表高程：約 ${v.toFixed(1)} m（估值）`:'暫時沒有高程資料';}catch(err){out.textContent='高程查詢暫時無法使用';}});
 }
 function drawChart(){
  const c=$('chart'),ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,dpr=window.devicePixelRatio||1;
@@ -157,6 +183,10 @@ async function fetchTerrain(lat,lon){
   lastTerrain=v;$('terrainAlt').textContent=fmt(v,1)+' m';return v;
  }catch(e){$('terrainAlt').textContent='暫時無法取得';return null;}
 }
+function weatherLabel(code){if(code===0)return ['晴朗','☀'];if([1,2].includes(code))return ['晴時多雲','🌤'];if(code===3)return ['多雲','☁'];if([45,48].includes(code))return ['有霧','🌫'];if([51,53,55,56,57].includes(code))return ['毛毛雨','🌦'];if([61,63,65,66,67,80,81,82].includes(code))return ['降雨','🌧'];if([71,73,75,77,85,86].includes(code))return ['降雪','🌨'];if([95,96,99].includes(code))return ['雷雨','⛈'];return ['天氣資訊','☁'];}
+async function fetchWeather(lat,lon,force=false){if(!force&&Date.now()-weatherRequestAt<600000)return;weatherRequestAt=Date.now();$('weatherSummary').textContent='正在更新天氣…';try{const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&hourly=precipitation_probability&daily=sunrise,sunset&forecast_days=1&timezone=auto`;const r=await fetch(u);if(!r.ok)throw new Error('weather '+r.status);const d=await r.json(),c=d.current||{},code=Number(c.weather_code),label=weatherLabel(code);$('weatherTemp').textContent=Number.isFinite(c.temperature_2m)?Math.round(c.temperature_2m)+'°':'—°';$('weatherSummary').textContent=label[0];$('weatherIcon').textContent=label[1];$('feelsLike').textContent=Number.isFinite(c.apparent_temperature)?Math.round(c.apparent_temperature):'—';$('windSpeed').textContent=Number.isFinite(c.wind_speed_10m)?Math.round(c.wind_speed_10m):'—';$('humidity').textContent=Number.isFinite(c.relative_humidity_2m)?Math.round(c.relative_humidity_2m):'—';const now=new Date(c.time||Date.now()),idx=(d.hourly?.time||[]).findIndex(t=>new Date(t).getTime()>=now.getTime());const rain=d.hourly?.precipitation_probability?.[Math.max(0,idx)]??null;$('rainChance').textContent=rain??'—';const fmtTime=x=>x?new Date(x).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}):'—';$('sunrise').textContent=fmtTime(d.daily?.sunrise?.[0]);$('sunset').textContent=fmtTime(d.daily?.sunset?.[0]);$('weatherUpdated').textContent='更新 '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});}catch(e){$('weatherSummary').textContent='天氣資料暫時無法取得';$('weatherUpdated').textContent='連線失敗';}}
+function loadSavedSessions(){let a=[];try{a=JSON.parse(localStorage.getItem('altitude_sessions_v2')||'[]');}catch(e){}const box=$('savedSessions');if(!a.length){box.innerHTML='<div class="quiet">尚無已儲存活動</div>';return;}box.innerHTML='';a.slice().reverse().forEach((x,i)=>{const el=document.createElement('div');el.className='saved-session';const left=document.createElement('div'),title=document.createElement('strong'),sub=document.createElement('span'),del=document.createElement('button');title.textContent=x.name||'戶外活動';sub.textContent=`${x.date} · ${x.count} 點 · 爬升 ${x.ascent} m`;left.append(title,sub);del.textContent='刪除';del.addEventListener('click',()=>{const arr=JSON.parse(localStorage.getItem('altitude_sessions_v2')||'[]');arr.splice(arr.length-1-i,1);localStorage.setItem('altitude_sessions_v2',JSON.stringify(arr));loadSavedSessions();});el.append(left,del);box.append(el);});}
+function saveSession(){if(points.length<2){alert('至少取得兩個測量點後，才能儲存活動。');return;}const arr=JSON.parse(localStorage.getItem('altitude_sessions_v2')||'[]');arr.push({name:'戶外活動',date:new Date().toLocaleString('zh-TW'),count:points.length,ascent:Math.round(ascent),descent:Math.round(descent),points:points.filter((_,i)=>i%Math.max(1,Math.ceil(points.length/500))===0).slice(0,500)});localStorage.setItem('altitude_sessions_v2',JSON.stringify(arr.slice(-30)));loadSavedSessions();alert('活動已儲存在這台裝置。');}
 function onPosition(pos){
  const c=pos.coords,lat=c.latitude,lon=c.longitude,gps=Number.isFinite(c.altitude)?c.altitude:null,acc=c.accuracy;
  current={lat,lon,gps,accuracy:acc,speed:c.speed};
@@ -168,6 +198,7 @@ function onPosition(pos){
  $('lastSeen').textContent=new Date(pos.timestamp).toLocaleTimeString('zh-TW');
  $('gpsState').textContent='定位正常';$('gpsState').classList.remove('error');
  setStatus('定位中',true);
+ fetchWeather(lat,lon);
  if(map){
   const ll=[lat,lon];if(!marker){marker=L.marker(ll).addTo(map).bindPopup('目前位置');map.setView(ll,16);}
   else marker.setLatLng(ll);
@@ -226,12 +257,13 @@ async function enableCompass(){
 function orientationHandler(e){let h=Number.isFinite(e.webkitCompassHeading)?e.webkitCompassHeading:(Number.isFinite(e.alpha)?(360-e.alpha)%360:null);if(h===null)return;headingValue=h;$('heading').textContent=Math.round(h)+'°';$('direction').textContent=directionName(h)+'方向';$('needle').style.transform=`rotate(${h}deg)`;}
 $('startBtn').addEventListener('click',start);$('stopBtn').addEventListener('click',stop);$('resetBtn').addEventListener('click',reset);
 $('clearBtn').addEventListener('click',()=>{points=[];max=min=lastElev=null;ascent=descent=0;drawChart();updateStats();});
-$('exportBtn').addEventListener('click',exportGPX);$('compassBtn').addEventListener('click',enableCompass);
+$('exportBtn').addEventListener('click',exportGPX);$('saveSessionBtn').addEventListener('click',saveSession);$('compassBtn').addEventListener('click',enableCompass);
 $('recenterBtn').addEventListener('click',()=>{if(current&&map)map.setView([current.lat,current.lon],16);else alert('請先開始定位。');});
 $('mapLayerBtn').addEventListener('click',()=>{if(!map)return;const l=map._layersChoice;if(topo){map.removeLayer(l.terrain);l.street.addTo(map);}else{map.removeLayer(l.street);l.terrain.addTo(map);}topo=!topo;});
 $('shareBtn').addEventListener('click',async()=>{if(!current){alert('請先取得定位資料。');return;}const txt=`ALTITUDE 目前海拔：${current.alt!==undefined?fmt(current.alt,1)+' m':'尚無海拔資料'}\n座標：${current.lat.toFixed(6)}, ${current.lon.toFixed(6)}`;try{if(navigator.share)await navigator.share({title:'ALTITUDE 測量資訊',text:txt});else if(navigator.clipboard){await navigator.clipboard.writeText(txt);alert('測量資訊已複製。');}else alert(txt);}catch(e){}});
 window.addEventListener('resize',drawChart);
-initMap();drawChart();updateStats();
+initMap();drawChart();updateStats();loadSavedSessions();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script>
 </body>
