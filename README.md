@@ -1,23 +1,37 @@
-# ALTITUDE — Outdoor Exploration Platform v2.1 SOCIAL
+# ALTITUDE V3 — Final Candidate
 
-Mobile-first outdoor GPS and elevation explorer with local activity history and no-account sharing.
+這是以 ALTITUDE 原 V2.1 SOCIAL 專案為基礎重新整合的 V3 候選版。保留原本 `altitude_sessions_v2` 本機活動資料鍵與感測器原則，並新增六頁導覽、山岳搜尋、山岳資訊卡、自行車／登山活動紀錄、暫停續錄、活動分析、JSON 備份還原。
 
-## Included
-- Live browser GPS location, accuracy, speed and device-reported GPS altitude
-- Open-Meteo terrain elevation fallback, distinguished from GPS altitude
-- Leaflet map with OpenStreetMap / OpenTopoMap layers
-- Elevation chart, compass where supported, weather and GPX export
-- Local activity history stored in the current browser
-- Shareable activity URLs with a sampled GPS route and activity summary
-- Downloadable ALTITUDE activity poster PNG
-- Local-only activity feed (no login required)
+## 檔案
+- `index.html`：六大頁面與完整介面
+- `app.js`：定位、地圖、天氣、山岳搜尋、活動紀錄、分析與備份
+- `sensor-engine.js`：跨裝置感測器能力偵測；只接受絕對方位，不把相對 alpha 假裝成真北
+- `sw.js`：PWA 外殼快取
+- `manifest.webmanifest`、`icon.svg`
 
-## Important social-mode limitations
-No account or backend is required. Saved activities and the activity feed remain on the current device/browser. A share URL carries one activity's data so anyone with the link can view that activity without signing in. This does not create a global cross-user feed, shared profiles, likes, comments, or cloud backups; those require a hosted database/API and privacy/abuse controls.
+## 上傳方式
+1. 解壓縮 ZIP。
+2. 將 ZIP 內的六個檔案上傳到 GitHub `redesign/v3-foundation` 分支根目錄。
+3. 這是候選版，請勿上傳到 `main`，也不要合併正式分支，直到實機測試通過。
+4. 如果 GitHub Pages 目前只從 `main` 發佈，開發分支的改動不會自動出現在公開網址。
 
-Share links include sampled GPS coordinates. Only share routes you are comfortable disclosing. Shared activities contain up to 240 route points to keep links manageable.
+## 已整合功能
+- 六頁導覽：探索、地圖、天氣、紀錄、分析、我的
+- GPS 定位、GPS 海拔與精度標示、Open-Meteo 地形高程備援
+- OpenStreetMap / OpenTopoMap 地圖與點選地形高程查詢
+- Open-Meteo 天氣與日出日落
+- 絕對方位指南針（瀏覽器若不提供絕對方位則明確顯示不可用）
+- OSM/Nominatim 山岳搜尋；只顯示來源有提供的海拔、座標與地區資訊
+- 登山、健行、越野跑、自行車活動紀錄；距離、速度、速度曲線、平均速度、最高速度、移動時間、爬升與下降估算
+- 暫停／繼續／結束、GPX 匯出、活動分享連結
+- 活動本機儲存、歷史列表、分析摘要、活動圖片海報、JSON 備份與還原
+- PWA 安裝外殼與安全的快取版本更新
 
-## Deploy
-Upload all files in this folder to the root of the GitHub Pages repository.
-
-GPS requires HTTPS and explicit browser permission. External map tiles and Open-Meteo data require network access and are subject to their service terms and availability.
+## 明確限制
+- 山岳資料取決於 OpenStreetMap 標註完整度；步道里程、時間、難度、登山口、許可與季節風險沒有可靠來源時不會自行編造。
+- 天氣使用 Open-Meteo 預報，不等於山頂即時氣象站。
+- GPS 高度與累積爬升受手機硬體、遮蔽與垂直精度影響，不是專業測量。
+- Android/iOS 可能限制瀏覽器背景 GPS；活動記錄時建議保持螢幕開啟、不要強制關閉瀏覽器。
+- PWA 快取網站外殼；地圖圖磚、搜尋、天氣需要網路，不能宣稱完整離線地圖。
+- 活動與備份資料留在本機瀏覽器；清除瀏覽資料可能遺失，請定期匯出 JSON。
+- 本 ZIP 尚未在使用者的實際手機上完成 GPS／指南針硬體驗收；必須部署到 HTTPS 後實測，不能把靜態程式檢查當成實機驗證。

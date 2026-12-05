@@ -1,7 +1,7 @@
 {
   "name": "ALTITUDE Outdoor Explorer",
   "short_name": "ALTITUDE",
-  "description": "GPS、海拔、地形、天氣與戶外活動紀錄",
+  "description": "戶外探索、山岳資料、GPS 活動紀錄與天氣",
   "lang": "zh-TW",
   "start_url": "./",
   "scope": "./",
@@ -9,6 +9,11 @@
   "background_color": "#080a0d",
   "theme_color": "#080a0d",
   "icons": [
-    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }
